@@ -237,7 +237,24 @@ export function groupIntoOrders(rows: MappedRow[]): ParsedOrder[] {
       })
     }
   }
-  return [...byId.values()]
+  const orders = [...byId.values()]
+  for (const o of orders) fillSingleItemPrice(o)
+  return orders
+}
+
+/**
+ * Market Rock exports carry only the order total, repeated on every product row,
+ * with no per-product price. When the order has one product, that product's total
+ * is the order total; with several products the split is unknown, so they stay null.
+ */
+function fillSingleItemPrice(o: ParsedOrder): void {
+  if (o.items.length !== 1 || o.totalCents == null) return
+  const it = o.items[0]
+  if (it.lineTotalCents != null) return
+  it.lineTotalCents = o.totalCents
+  if (it.unitPriceCents == null && it.qty != null && it.qty > 0) {
+    it.unitPriceCents = Math.round(o.totalCents / it.qty)
+  }
 }
 
 export interface ConversionInfo {

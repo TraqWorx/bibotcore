@@ -124,6 +124,25 @@ describe('groupIntoOrders', () => {
     expect(orders[0].totalCents).toBe(5000)
     expect(orders[0].channel).toBe(FARMACIA_ORIGIN.AMAZON)
   })
+  it('fills a single product price from the order total when the file has none', () => {
+    const rows: MappedRow[] = [{
+      orderExtId: 'B-1', orderDate: null, phone: null, email: null, firstName: null, lastName: null,
+      channel: FARMACIA_ORIGIN.AMAZON, orderTotalCents: 988, sku: 'S1', ean: null, description: 'Grani',
+      qty: 2, unitPriceCents: null, lineTotalCents: null, category: null,
+    } as MappedRow]
+    const [o] = groupIntoOrders(rows)
+    expect(o.items[0].lineTotalCents).toBe(988)
+    expect(o.items[0].unitPriceCents).toBe(494)
+  })
+  it('leaves prices empty when several products share one order total', () => {
+    const row = (sku: string): MappedRow => ({
+      orderExtId: 'C-1', orderDate: null, phone: null, email: null, firstName: null, lastName: null,
+      channel: FARMACIA_ORIGIN.AMAZON, orderTotalCents: 12926, sku, ean: null, description: sku,
+      qty: 1, unitPriceCents: null, lineTotalCents: null, category: null,
+    } as MappedRow)
+    const [o] = groupIntoOrders([row('S1'), row('S2')])
+    expect(o.items.map((i) => i.lineTotalCents)).toEqual([null, null])
+  })
   it('skips rows without an order id and rows without product detail', () => {
     const rows: MappedRow[] = [
       { orderExtId: null } as unknown as MappedRow,

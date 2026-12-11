@@ -6,6 +6,8 @@ import { getOrderItems, type OrderItem } from '../_actions'
 import { customerName, type OrderRow } from './OrdiniView'
 
 function euros(c: number | null) { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format((c ?? 0) / 100) }
+// The import file may give only the order total, so a product price can be unknown: show a dash, not €0,00.
+function price(c: number | null) { return c == null ? '—' : euros(c) }
 
 export default function OrderDrawer({ order, onClose }: { order: OrderRow; onClose: () => void }) {
   const [items, setItems] = useState<OrderItem[] | null>(null)
@@ -48,10 +50,16 @@ export default function OrderDrawer({ order, onClose }: { order: OrderRow; onClo
                   <td style={{ fontSize: 13 }}>{it.description ?? '—'}{it.category ? <span style={{ color: 'var(--fc-text-faint)', fontSize: 11, display: 'block' }}>{it.category}</span> : null}</td>
                   <td style={{ fontSize: 12 }}>{it.sku ?? it.ean ?? '—'}</td>
                   <td>{it.qty ?? '—'}</td>
-                  <td>{euros(it.unit_price_cents)}</td>
-                  <td>{euros(it.line_total_cents)}</td>
+                  <td>{price(it.unit_price_cents)}</td>
+                  <td>{price(it.line_total_cents)}</td>
                 </tr>
               ))}
+              {items && items.length > 0 && (
+                <tr>
+                  <td colSpan={4} style={{ fontWeight: 700, textAlign: 'right' }}>Totale ordine</td>
+                  <td style={{ fontWeight: 700 }}>{price(order.total_cents)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
